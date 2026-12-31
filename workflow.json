@@ -1,0 +1,287 @@
+{
+  "name": "New Inquiry Handler",
+  "nodes": [
+    {
+      "parameters": {
+        "formTitle": "Service inquiry",
+        "formFields": {
+          "values": [
+            {
+              "fieldLabel": "name",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "email",
+              "fieldType": "email",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "service",
+              "fieldType": "dropdown",
+              "fieldOptions": {
+                "values": [
+                  {
+                    "option": "Refill"
+                  },
+                  {
+                    "option": "New Unit"
+                  },
+                  {
+                    "option": "Maintenance"
+                  }
+                ]
+              },
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "message",
+              "fieldType": "textarea"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.formTrigger",
+      "typeVersion": 2.8,
+      "position": [
+        0,
+        32
+      ],
+      "id": "cc051716-3706-4f29-b489-0540b0fe622c",
+      "name": "On form submission",
+      "webhookId": "c2faf6c8-ed3c-42d0-860b-b3b9f5d144fe"
+    },
+    {
+      "parameters": {
+        "fromEmail": "sender@example.com",
+        "toEmail": "={{ $json.email }}",
+        "subject": "=We received your inquiry, {{ $json.name }}",
+        "emailFormat": "text",
+        "text": "=Hi {{ $json.name }},\n\nWe received your request for: {{ $json.service }}. We'll get back to you within one business day.",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.2,
+      "position": [
+        224,
+        224
+      ],
+      "id": "e1415140-0c12-4cd0-bb7b-065a6a11160d",
+      "name": "Thank customer",
+      "webhookId": "b81777a7-fed5-4c96-bc54-ab4f41f00b7e"
+    },
+    {
+      "parameters": {
+        "fromEmail": "sender@example.com",
+        "toEmail": "team@example.com",
+        "subject": "=URGENT: maintenance request from {{ $json.name }}",
+        "emailFormat": "text",
+        "text": "=Name: {{ $json.name }}\nEmail: {{ $json.email }}\nMessage: {{ $json.message }}\n\nPlease contact them today.",
+        "options": {
+          "appendAttribution": false,
+          "replyTo": "={{ $json.email }}"
+        }
+      },
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.2,
+      "position": [
+        448,
+        32
+      ],
+      "id": "94a6c4d1-fbb0-4e2d-a385-b4c15b64c1a9",
+      "name": "Alert team",
+      "webhookId": "bbfa4d04-cda2-4a71-bb79-000bd61da306"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "649b614b-dfa4-40e5-8a7d-fa672a6f0cbe",
+              "leftValue": "={{ $json.service }}",
+              "rightValue": "Maintenance",
+              "operator": {
+                "type": "string",
+                "operation": "equals",
+                "name": "filter.operator.equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        224,
+        32
+      ],
+      "id": "3448e808-3585-4842-abeb-1b0c4e81640d",
+      "name": "Is it urgent?"
+    },
+    {
+      "parameters": {
+        "schema": {
+          "__rl": true,
+          "mode": "list",
+          "value": "public"
+        },
+        "table": {
+          "__rl": true,
+          "value": "inquiries",
+          "mode": "list",
+          "cachedResultName": "inquiries"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "name": "={{ $json.name }}",
+            "email": "={{ $json.email }}",
+            "service": "={{ $json.service }}",
+            "message": "={{ $json.message || null }}"
+          },
+          "matchingColumns": [
+            "id"
+          ],
+          "schema": [
+            {
+              "id": "id",
+              "displayName": "id",
+              "required": false,
+              "defaultMatch": true,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "name",
+              "displayName": "name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "email",
+              "displayName": "email",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "service",
+              "displayName": "service",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "message",
+              "displayName": "message",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "created_at",
+              "displayName": "created_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "dateTime",
+              "canBeUsedToMatch": true,
+              "removed": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.9,
+      "position": [
+        224,
+        -160
+      ],
+      "id": "a6e50c7d-96ed-4b11-be64-49b588c17791",
+      "name": "Save inquiry"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "On form submission": {
+      "main": [
+        [
+          {
+            "node": "Is it urgent?",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Thank customer",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Save inquiry",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Is it urgent?": {
+      "main": [
+        [
+          {
+            "node": "Alert team",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        []
+      ]
+    },
+    "Alert team": {
+      "main": [
+        []
+      ]
+    },
+    "Thank customer": {
+      "main": [
+        []
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "timeSavedMode": "fixed",
+    "timezone": "Asia/Manila",
+    "callerPolicy": "workflowsFromSameOwner"
+  },
+  "meta": {
+    "templateCredsSetupCompleted": true
+  },
+  "nodeGroups": [],
+  "tags": []
+}
